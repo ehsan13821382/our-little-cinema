@@ -33,3 +33,11 @@ This project is configured for a Vite build with output directory `dist` and the
 - HLS/M3U8 playback depends on native browser support in this version. Chrome/Firefox may need an HLS.js integration for broader support.
 - YouTube uses its official embedded player and is not synchronized by this custom direct-video control bar. DRM-protected or anti-embed streaming services cannot be bypassed; use official embeds where allowed.
 - SRT files should be UTF-8 encoded for Persian characters to display correctly. Subtitle styling depends on browser support for WebVTT cue styling.
+
+
+## V0.3 interface updates
+- Side-by-side watch layout with chat beside the player on desktop; chat moves below the player on narrow screens.
+- Quick emoji buttons in chat.
+- Softer control interactions and a pause-in-place action (the former Stop action no longer resets playback to 00:00).
+- MKV URLs are recognized, but actual playback depends on the browser's supported codecs. For broad compatibility, convert MKV to MP4 using H.264 video + AAC audio. No server-side transcoding is included.
+- Playback performance still depends on the source encoding, browser, hardware decoding, and laptop GPU/CPU. This update avoids adding heavy client-side transcoding.

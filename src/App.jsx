@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import {
   Heart, LockKeyhole, Link2, Play, Pause, Square, SkipBack, SkipForward,
   Users, Send, Copy, Clapperboard, WifiOff, Volume2, VolumeX, Maximize,
-  Subtitles, Settings2, RotateCcw, RotateCw, Upload, X
+  Subtitles, Settings2, RotateCcw, RotateCw, Upload, X, PauseCircle
 } from 'lucide-react';
 
 const envReady = Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY);
@@ -22,7 +22,7 @@ function parseVideo(raw) {
       if (!id && u.pathname.includes('/embed/')) id = u.pathname.split('/embed/')[1];
       return id ? { type: 'youtube', id, url: value } : { type: 'unsupported', url: value };
     }
-    if (/\.(mp4|webm|ogg|m3u8)(\?|$)/i.test(u.pathname + u.search)) return { type: 'direct', url: value };
+    if (/\.(mp4|webm|ogg|m3u8|mkv)(\?|$)/i.test(u.pathname + u.search)) return { type: 'direct', url: value };
     return { type: 'external', url: value };
   } catch { return { type: 'invalid', url: value }; }
 }
@@ -202,8 +202,10 @@ export default function App() {
     else el.pause();
   }
   async function stopVideo() {
+    // Soft stop: pause in place so Play resumes from the same timestamp.
     const el = videoRef.current; if (!el) return;
-    el.pause(); el.currentTime = 0; setCurrentTime(0); await sendPlayback(false);
+    el.pause();
+    await sendPlayback(false);
   }
   async function skip(seconds) {
     const el = videoRef.current; if (!el) return;
@@ -246,6 +248,9 @@ export default function App() {
     setActiveSubtitle(null);
     await broadcast('sync', { kind: 'subtitle', subtitle: null });
   }
+  function addEmoji(emoji) {
+    setDraft(value => `${value}${emoji}`);
+  }
   async function sendChat(e) {
     e.preventDefault(); if (!draft.trim()) return;
     const message = { id: crypto.randomUUID(), name, text: draft.trim(), at: Date.now() };
@@ -280,28 +285,28 @@ export default function App() {
     </section> : <section className="cinema">
       <div className="room-head"><div><p className="eyebrow">YOUR PRIVATE ROOM</p><h1>Tonight, just us. <Heart className="inline-heart" size={24}/></h1><p className="room-sub">Room <b>{room}</b> · {online} participant{online===1?'':'s'} online · <span className={status==='SUBSCRIBED'?'connected':'disconnected'}>{status==='SUBSCRIBED'?'CONNECTED':'CONNECTING'}</span></p></div><button className="icon-button" onClick={copyInvite}><Copy size={16}/> Copy invite</button></div>
       {!envReady && <div className="notice"><WifiOff size={16}/> Supabase is not configured. Playback sync and chat between devices are unavailable until setup is complete.</div>}
-      <div className="theater">
+      <div className="watch-layout">\n      <div className="theater">
         <div className="screen-player" id="movie-screen">
           {!activeVideo ? <div className="empty-screen"><Clapperboard size={42}/><h2>Choose tonight's movie</h2><p>Paste a direct video link or a YouTube link below.</p></div> :
           parsed.type === 'youtube' ? <iframe title="YouTube movie" src={`https://www.youtube-nocookie.com/embed/${parsed.id}?enablejsapi=1&playsinline=1&controls=1`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen/> :
-          parsed.type === 'direct' ? <video key={parsed.url} ref={videoRef} src={parsed.url} playsInline preload="metadata" style={{'--subtitle-font-size': `${activeSubtitle?.style?.fontSize || 22}px`, '--subtitle-color': activeSubtitle?.style?.color || '#ffffff', '--subtitle-background': activeSubtitle?.style?.background || 'rgba(0,0,0,.72)'}} onLoadedMetadata={e=>{setDuration(e.currentTarget.duration || 0);}} onDurationChange={e=>setDuration(e.currentTarget.duration || 0)} onTimeUpdate={e=>setCurrentTime(e.currentTarget.currentTime)} onPlay={()=>sendPlayback(true)} onPause={()=>sendPlayback(false)} onSeeked={()=>sendPlayback(!videoRef.current?.paused)} onRateChange={()=>sendPlayback(!videoRef.current?.paused)}>
+          parsed.type === 'direct' ? <video key={parsed.url} ref={videoRef} src={parsed.url} playsInline preload="metadata" style={{'--subtitle-font-size': `${activeSubtitle?.style?.fontSize || 22}px`, '--subtitle-color': activeSubtitle?.style?.color || '#ffffff', '--subtitle-background': activeSubtitle?.style?.background || 'rgba(0,0,0,.72)'}} onLoadedMetadata={e=>{setDuration(e.currentTarget.duration || 0);}} onError={()=>alert('این مرورگر نتوانست فایل را پخش کند. ممکن است کدک فایل پشتیبانی نشود؛ مخصوصاً در فایل‌های MKV.')}  onDurationChange={e=>setDuration(e.currentTarget.duration || 0)} onTimeUpdate={e=>setCurrentTime(e.currentTarget.currentTime)} onPlay={()=>sendPlayback(true)} onPause={()=>sendPlayback(false)} onSeeked={()=>sendPlayback(!videoRef.current?.paused)} onRateChange={()=>sendPlayback(!videoRef.current?.paused)}>
             {subtitleUrl && <track key={subtitleUrl} kind="subtitles" src={subtitleUrl} srcLang="und" label={activeSubtitle?.name || 'Subtitles'} default/>}
           </video> : <div className="empty-screen"><p>This link cannot be embedded here.</p><a href={parsed.url} target="_blank" rel="noreferrer">Open source website</a></div>}
         </div>
         {parsed.type === 'direct' && activeVideo && <div className="player-controls">
           <div className="timeline-row"><span>{formatTime(currentTime)}</span><input aria-label="Seek video" className="timeline" type="range" min="0" max={duration || 0} step="0.1" value={Math.min(currentTime, duration || 0)} onChange={e=>seekTo(e.target.value)} disabled={!duration}/><span>{formatTime(duration)}</span></div>
           <div className="control-row">
-            <div className="control-group"><button title="Back 10 seconds" onClick={()=>skip(-10)}><RotateCcw size={18}/><small>10</small></button><button title="Play or pause" onClick={togglePlay}>{syncState.playing ? <Pause size={21}/> : <Play size={21}/>}</button><button title="Forward 10 seconds" onClick={()=>skip(10)}><RotateCw size={18}/><small>10</small></button><button title="Stop" onClick={stopVideo}><Square size={17}/></button></div>
+            <div className="control-group"><button title="Back 10 seconds" onClick={()=>skip(-10)}><RotateCcw size={18}/><small>10</small></button><button title="Play or pause" onClick={togglePlay}>{syncState.playing ? <Pause size={21}/> : <Play size={21}/>}</button><button title="Forward 10 seconds" onClick={()=>skip(10)}><RotateCw size={18}/><small>10</small></button><button title="Pause and keep position" onClick={stopVideo}><PauseCircle size={18}/></button></div>
             <div className="control-group secondary-controls"><button title="Mute" onClick={toggleMute}>{muted ? <VolumeX size={18}/> : <Volume2 size={18}/>}</button><input aria-label="Volume" className="volume" type="range" min="0" max="1" step="0.05" value={muted?0:volume} onChange={e=>changeVolume(e.target.value)}/><select aria-label="Playback speed" value={videoRef.current?.playbackRate || syncState.rate || 1} onChange={e=>changeRate(e.target.value)}><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><button title="Fullscreen" onClick={fullscreen}><Maximize size={18}/></button></div>
           </div>
           <div className="subtitle-toolbar"><div className="subtitle-name"><Subtitles size={16}/>{activeSubtitle ? activeSubtitle.name : 'No subtitle selected'}</div><div className="control-group"><button onClick={()=>subtitleInputRef.current?.click()}><Upload size={15}/> Add subtitle</button><input ref={subtitleInputRef} type="file" accept=".srt,.vtt,text/vtt,application/x-subrip" hidden onChange={e=>{loadSubtitle(e.target.files?.[0]);e.target.value='';}}/>{activeSubtitle && <><button onClick={()=>setShowSubtitleSettings(v=>!v)}><Settings2 size={15}/> Settings</button><button title="Remove subtitle" onClick={removeSubtitle}><X size={15}/></button></>}</div></div>
           {showSubtitleSettings && activeSubtitle && <div className="subtitle-settings"><label>Text size <select value={activeSubtitle.style?.fontSize || 22} onChange={e=>updateSubtitle({style:{fontSize:Number(e.target.value)}})}><option value="16">Small</option><option value="20">Medium</option><option value="24">Large</option><option value="30">Extra large</option></select></label><label>Text color <input type="color" value={activeSubtitle.style?.color || '#ffffff'} onChange={e=>updateSubtitle({style:{color:e.target.value}})}/></label><label>Subtitle background <select value={activeSubtitle.style?.background || 'rgba(0,0,0,.72)'} onChange={e=>updateSubtitle({style:{background:e.target.value}})}><option value="rgba(0,0,0,.72)">Dark</option><option value="rgba(0,0,0,.35)">Light</option><option value="transparent">None</option></select></label><label>Subtitle delay <select value={activeSubtitle.offset || 0} onChange={e=>updateSubtitle({offset:Number(e.target.value)})}><option value="-3">-3 sec</option><option value="-2">-2 sec</option><option value="-1">-1 sec</option><option value="0">0 sec</option><option value="1">+1 sec</option><option value="2">+2 sec</option><option value="3">+3 sec</option></select></label></div>}
         </div>}
-        <form className="url-bar" onSubmit={loadVideo}><Link2 size={18}/><input value={videoUrl} onChange={e=>setVideoUrl(e.target.value)} placeholder="Paste a movie link (MP4, WebM, M3U8 or YouTube URL)"/><button className="primary small" type="submit"><Play size={15}/> Load movie</button></form>
-        <div className="supported"><span>SUPPORTED</span><b>MP4 / WebM</b><b>Native HLS*</b><b>YouTube embed</b><b>SRT / VTT subtitles</b><small>*HLS playback depends on browser support. YouTube uses its official embedded controls and is not synchronized by this custom control bar.</small></div>
+        <form className="url-bar" onSubmit={loadVideo}><Link2 size={18}/><input value={videoUrl} onChange={e=>setVideoUrl(e.target.value)} placeholder="Paste a direct movie link (MP4, WebM, MKV*, M3U8 or YouTube)"/><button className="primary small" type="submit"><Play size={15}/> Load movie</button></form>
+        <div className="supported"><span>SUPPORTED</span><b>MP4 / WebM</b><b>MKV* (codec-dependent)</b><b>Native HLS*</b><b>YouTube embed</b><b>SRT / VTT subtitles</b><small>*MKV playback depends on the video/audio codecs supported by the browser; many MKV files will need conversion to MP4 (H.264/AAC). HLS playback depends on browser support. YouTube uses its official embedded controls and is not synchronized by this custom control bar.</small></div>
       </div>
-      <aside className="chat"><div className="chat-title"><div><h2>Little conversations</h2><p>Whisper while the movie plays.</p></div><span className="live"><i/> LIVE</span></div><div className="messages">{messages.length===0?<div className="empty-chat">Send the first little message. ♡</div>:messages.map(m=><div className="message" key={m.id}><b>{m.name}</b><span>{m.text}</span></div>)}</div><form className="chat-form" onSubmit={sendChat}><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Say something sweet..." maxLength={500}/><button aria-label="Send message"><Send size={17}/></button></form></aside>
-      <p className="footnote">Direct video playback, seek, stop, speed and subtitle selection are synchronized between connected room members. Subtitle text is shared over the room's Realtime channel (maximum 180 KB). The starter's room/password gate is not secure authentication; use only with trusted invitees. YouTube and DRM-protected streaming services have provider-specific restrictions.</p>
+      <aside className="chat"><div className="chat-title"><div><h2>Little conversations</h2><p>Whisper while the movie plays.</p></div><span className="live"><i/> LIVE</span></div><div className="messages">{messages.length===0?<div className="empty-chat">Send the first little message. ♡</div>:messages.map(m=><div className="message" key={m.id}><b>{m.name}</b><span>{m.text}</span></div>)}</div><div className="emoji-row" aria-label="Quick emojis">{["❤️","🥰","😘","😂","😍","🍿","✨","💕"].map(emoji=><button type="button" key={emoji} onClick={()=>addEmoji(emoji)}>{emoji}</button>)}</div><form className="chat-form" onSubmit={sendChat}><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Say something sweet..." maxLength={500}/><button aria-label="Send message"><Send size={17}/></button></form></aside>
+      </div>\n      <p className="footnote">Direct video playback, seek, stop, speed and subtitle selection are synchronized between connected room members. Subtitle text is shared over the room's Realtime channel (maximum 180 KB). The starter's room/password gate is not secure authentication; use only with trusted invitees. YouTube and DRM-protected streaming services have provider-specific restrictions.</p>
     </section>}
     <footer>MADE WITH <Heart size={12} fill="currentColor"/> FOR TWO</footer>
   </main>;
