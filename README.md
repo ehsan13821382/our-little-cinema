@@ -1,40 +1,35 @@
-# Our Little Cinema — starter MVP
+# OUR LITTLE CINEMA — synchronized player update
 
-A romantic two-person watch-room starter built with React, Vite and Supabase Realtime.
+A two-person watch-room starter built with React, Vite and Supabase Realtime.
 
-## What is included
-- Private-room style UI, room code and invite URL.
-- Shared-password entry screen (starter UI only; not secure authentication).
-- Direct video URL support for browser-playable MP4/WebM and some HLS/M3U8 sources.
-- YouTube embed loading.
-- Realtime room presence, chat, video selection and basic playback events for direct video.
-- Responsive dark-romance styling.
+## Included in this update
+- Direct MP4 / WebM / Ogg video playback with a custom control bar.
+- Synchronized play, pause, stop, seek, ±10-second skip and playback speed for connected room members.
+- A five-second room-leader heartbeat to correct playback drift, plus a state request/response so a participant joining later can receive the current video, subtitle and playback position.
+- SRT and WebVTT subtitle upload, shared through the room's Supabase Realtime channel, with font size, text color, background and delay settings.
+- Room presence and chat.
+- YouTube official embed remains available, but YouTube playback controls are provider-controlled and are not synchronized by this custom control bar.
 
 ## Run locally
 1. Install Node.js 20 or newer.
-2. Copy `.env.example` to `.env`.
-3. Create a Supabase project and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-4. Run:
-   ```bash
-   npm install
-   npm run dev
-   ```
-5. Open the local URL in two browsers/devices and join the same room code.
+2. Copy `.env.example` to `.env.local` (or `.env`) in the project root.
+3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to your Supabase project URL and public anon/publishable key.
+4. Run `npm install`, then `npm run dev`.
 
-## Supabase setup
-Create a Supabase project. Realtime Broadcast and Presence are used through Supabase Channels. Enable Realtime for the project and make sure the project's Realtime settings permit the channel access needed for your test. This starter uses public broadcast channels and is NOT production-secure.
+## Cloudflare Workers Builds
+This project is configured for a Vite build with output directory `dist` and the Wrangler deploy command used by the current Cloudflare Worker project. Set both `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` under **Build variables and secrets**, then trigger a fresh build/deployment after changing source files or variables.
 
-## Important limitations / next steps
-- The shared password is only a client-side gate in this starter. It does not protect the room against a technically skilled visitor. Before public deployment, implement server-side room creation/join validation, hashed passwords, short-lived signed room tokens, rate limits and private Realtime channel authorization/RLS.
-- Direct video playback works only when the URL is reachable by the browser and the server permits cross-origin media requests. M3U8/HLS is not guaranteed in every browser; add `hls.js` for broader HLS support.
-- YouTube is currently embedded, but synchronized YouTube play/pause/seek is not yet wired to the official YouTube IFrame Player API.
-- Arbitrary streaming websites may block iframe embedding or use DRM. This app cannot bypass DRM, access controls or provider restrictions. Use official embeds where permitted.
-- The current sync implementation is a starter, not frame-accurate synchronization. A production version should use server timestamps, periodic drift correction and authoritative room state.
-- Add a proper two-person room limit and robust identity/session handling before production use.
+## Subtitle sharing
+- Supported formats: UTF-8 `.srt` and `.vtt`.
+- The subtitle text is broadcast to the other room member; no separate Storage bucket is required.
+- For reliability, subtitle files are limited to 180 KB. If the subtitle is larger, split or compress the subtitle file before uploading.
+- The subtitle is shared only with participants currently connected to the same Realtime channel. This starter does not persist room state or subtitle files in a database/storage bucket. A participant joining later can receive the active subtitle from an already-connected participant through the state request/response flow.
 
-## Suggested production roadmap
-1. Secure room API / Edge Functions and private Realtime authorization.
-2. YouTube IFrame Player API synchronization.
-3. HLS.js integration for M3U8.
-4. Room expiry, reconnect recovery, host permissions and two-member limit.
-5. Deploy frontend (e.g. Vercel/Netlify) and configure environment variables.
+## Important limitations and security notes
+- The shared password is currently only a client-side form gate. It is **not** validated by a server and does not secure the room.
+- The room uses public Supabase Realtime broadcast channels in this starter. Do not use this implementation for confidential content or share room links publicly. For production, implement server-side room creation/join validation, hashed passwords, short-lived signed room tokens, private channel authorization/RLS, rate limits and a strict two-member limit.
+- Browser autoplay policies can prevent a remote device from starting playback automatically until the user interacts with the page. If remote Play is blocked, tap Play once on that device; subsequent synchronization events can then be applied.
+- Synchronization is near-real-time, not frame-accurate. Network delay, browser throttling and different media buffering can cause small offsets.
+- HLS/M3U8 playback depends on native browser support in this version. Chrome/Firefox may need an HLS.js integration for broader support.
+- YouTube uses its official embedded player and is not synchronized by this custom direct-video control bar. DRM-protected or anti-embed streaming services cannot be bypassed; use official embeds where allowed.
+- SRT files should be UTF-8 encoded for Persian characters to display correctly. Subtitle styling depends on browser support for WebVTT cue styling.
