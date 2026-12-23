@@ -29,3 +29,19 @@
 @keyframes message-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:900px){.watch-layout{grid-template-columns:minmax(0,1fr) 270px;gap:12px}.shell{padding-left:18px;padding-right:18px}}
 @media(max-width:700px){.watch-layout{grid-template-columns:1fr}.watch-layout .chat{position:static;max-height:none}.watch-layout .messages{min-height:150px;max-height:260px}.watch-layout .theater{padding:10px}}
+
+/* V4 layout repair: prevent anonymous grid items and keep the theater wide */
+.shell{width:min(100% - 40px,1440px);max-width:1440px;margin-inline:auto}
+.cinema{width:100%;min-width:0}
+.watch-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,350px);gap:20px;align-items:start;width:100%;min-width:0}
+.watch-layout>.theater{width:100%;min-width:0;align-self:start}
+.watch-layout>.chat{width:100%;min-width:0;min-height:420px;margin:0;position:sticky;top:16px;max-height:calc(100vh - 32px);display:flex;flex-direction:column}
+.watch-layout>.chat .messages{height:auto;min-height:220px;max-height:none;flex:1;overflow:auto}
+.screen-player{width:100%;aspect-ratio:16/9;min-width:0}
+.screen-player video,.screen-player iframe{display:block;width:100%;height:100%;object-fit:contain}
+.player-controls,.url-bar,.supported{width:100%;min-width:0}
+.control-row{flex-wrap:wrap}
+.secondary-controls{flex-wrap:wrap}
+@media(max-width:900px){.shell{width:min(100% - 32px,100%);padding-inline:0}.watch-layout{grid-template-columns:minmax(0,1fr) 290px;gap:14px}}
+@media(max-width:700px){.shell{width:calc(100% - 24px);padding:0}.watch-layout{grid-template-columns:minmax(0,1fr);gap:14px}.watch-layout>.chat{position:static;min-height:300px;max-height:none}.watch-layout>.chat .messages{min-height:140px;max-height:260px}.theater{padding:10px}.control-row{gap:8px}.control-group{flex-wrap:wrap}.secondary-controls{justify-content:flex-start}.volume{width:70px}.url-bar{flex-wrap:wrap}.url-bar input{min-width:0;flex:1}.url-bar .small{width:auto}}
+@media(max-width:420px){.shell{width:calc(100% - 20px)}.room-head{gap:12px}.room-head h1{font-size:27px}.control-group button{min-width:36px;min-height:36px;padding:6px}.timeline-row{gap:6px}.subtitle-toolbar{gap:8px}}
