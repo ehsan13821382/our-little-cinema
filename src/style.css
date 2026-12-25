@@ -201,23 +201,23 @@ body,button,input,select,textarea{font-family:'Dubai','Noto Sans Arabic','DM San
 }
 
 
-/* V10: keep normal-mode controls below the video instead of clipping them. */
+/* V11: normal-mode-only layout fix. Do not apply inside fullscreen watch layout. */
 @supports selector(.screen-player:has(.player-controls)) {
-  .screen-player:has(.player-controls):not(:fullscreen) {
+  .watch-layout:not(:fullscreen) .screen-player:has(.player-controls) {
     display: flex;
     flex-direction: column;
     align-items: stretch;
     aspect-ratio: auto;
     overflow: visible;
   }
-  .screen-player:has(.player-controls):not(:fullscreen) video {
+  .watch-layout:not(:fullscreen) .screen-player:has(.player-controls) video {
     display: block;
     width: 100%;
     height: auto;
     aspect-ratio: 16 / 9;
     flex: 0 0 auto;
   }
-  .screen-player:has(.player-controls):not(:fullscreen) .player-controls {
+  .watch-layout:not(:fullscreen) .screen-player:has(.player-controls) .player-controls {
     position: relative;
     display: block;
     width: 100%;
@@ -225,4 +225,11 @@ body,button,input,select,textarea{font-family:'Dubai','Noto Sans Arabic','DM San
     transform: none;
     pointer-events: auto;
   }
+}
+
+/* V11: fullscreen controls sit at the bottom with no dark gradient behind them. */
+.watch-layout:fullscreen .screen-player .player-controls {
+  top: auto !important;
+  bottom: 0 !important;
+  background: transparent !important;
 }
