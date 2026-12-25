@@ -186,3 +186,46 @@ body,button,input,select,textarea{font-family:'Dubai','Noto Sans Arabic','DM San
  .watch-layout:fullscreen .player-controls .control-group button svg{width:15px;height:15px}
  .watch-layout:fullscreen>.chat{flex:0 0 var(--chat-width,230px);max-width:45vw;align-self:center}
 }
+
+/* Final visibility fix: keep the player controls in normal document flow outside fullscreen. */
+.watch-layout:not(:fullscreen) .screen-player{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-items:stretch;
+  height:auto;
+  aspect-ratio:auto;
+  overflow:visible;
+}
+.watch-layout:not(:fullscreen) .screen-player:has(.empty-screen){
+  aspect-ratio:16/9;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+}
+.watch-layout:not(:fullscreen) .screen-player video,
+.watch-layout:not(:fullscreen) .screen-player iframe{
+  position:static;
+  display:block;
+  flex:0 0 auto;
+  width:100%;
+  height:auto;
+  aspect-ratio:16/9;
+}
+.watch-layout:not(:fullscreen) .screen-player .player-controls{
+  position:relative;
+  inset:auto;
+  z-index:2;
+  display:block;
+  flex:0 0 auto;
+  width:100%;
+  margin:0;
+  padding:12px 12px 10px;
+  opacity:1;
+  transform:none;
+  pointer-events:auto;
+  background:linear-gradient(180deg,#211522,#171019);
+  border:1px solid #ffffff14;
+  border-top:0;
+  border-radius:0 0 9px 9px;
+}
