@@ -45,3 +45,64 @@
 @media(max-width:900px){.shell{width:min(100% - 32px,100%);padding-inline:0}.watch-layout{grid-template-columns:minmax(0,1fr) 290px;gap:14px}}
 @media(max-width:700px){.shell{width:calc(100% - 24px);padding:0}.watch-layout{grid-template-columns:minmax(0,1fr);gap:14px}.watch-layout>.chat{position:static;min-height:300px;max-height:none}.watch-layout>.chat .messages{min-height:140px;max-height:260px}.theater{padding:10px}.control-row{gap:8px}.control-group{flex-wrap:wrap}.secondary-controls{justify-content:flex-start}.volume{width:70px}.url-bar{flex-wrap:wrap}.url-bar input{min-width:0;flex:1}.url-bar .small{width:auto}}
 @media(max-width:420px){.shell{width:calc(100% - 20px)}.room-head{gap:12px}.room-head h1{font-size:27px}.control-group button{min-width:36px;min-height:36px;padding:6px}.timeline-row{gap:6px}.subtitle-toolbar{gap:8px}}
+
+/* V5 romantic chat, fullscreen overlay and scrapbook background */
+.cinema{position:relative;isolation:isolate}
+.background-titles{position:absolute;inset:70px -2vw 20px;z-index:-1;pointer-events:none;overflow:hidden;opacity:.48}
+.background-titles:before{content:'🍓  ✦     ✧       🍓       ✦       ✧     🍓';position:absolute;top:7%;left:3%;right:3%;font-size:15px;letter-spacing:32px;white-space:nowrap;opacity:.52}
+.background-titles:after{content:'✧       🍓        ✦       ✧       🍓       ✦';position:absolute;bottom:5%;left:0;right:0;font-size:14px;letter-spacing:30px;white-space:nowrap;opacity:.48}
+.movie-title{position:absolute;color:#f0c8df;font-family:'Playfair Display',serif;font-size:clamp(10px,1.15vw,15px);font-style:italic;letter-spacing:.4px;opacity:.19;white-space:nowrap;transform:rotate(-9deg)}
+.title-1{top:8%;left:5%}.title-2{top:18%;right:3%;transform:rotate(7deg)}.title-3{top:31%;left:1%;transform:rotate(5deg)}.title-4{top:42%;right:2%;transform:rotate(-5deg)}.title-5{top:55%;left:7%;transform:rotate(8deg)}.title-6{top:66%;right:5%;transform:rotate(4deg)}.title-7{top:76%;left:2%;transform:rotate(-7deg)}.title-8{top:86%;right:10%;transform:rotate(6deg)}.title-9{top:24%;left:42%;transform:rotate(-4deg)}.title-10{top:60%;left:39%;transform:rotate(5deg)}.title-11{top:92%;left:42%;transform:rotate(-6deg)}
+.watch-layout{position:relative;z-index:1}
+.messages{scroll-behavior:smooth;overscroll-behavior:contain}
+.message{position:relative;padding-bottom:25px}
+.reply-button{position:absolute;right:7px;bottom:5px;display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:#c99cbd;font-size:10px;opacity:.75;cursor:pointer}
+.reply-button:hover{opacity:1;color:#f1c6e2}
+.reply-preview{width:100%;padding:6px 9px;margin-bottom:5px;border-left:2px solid #c77eae;background:#ffffff0a;border-radius:0 7px 7px 0;display:flex;flex-direction:column;gap:2px}
+.reply-preview b{min-width:0!important;color:#e4b5d4!important;font-size:9px!important}
+.reply-preview span{font-size:10px;color:#bda9bb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.replying-to{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:8px 10px;border:1px solid #c77eae55;border-radius:9px;background:#a85c8d20;color:#cdb8c9;font-size:10px}
+.replying-to span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.replying-to button{border:0;background:transparent;color:#e9d8e7;display:grid;place-items:center;cursor:pointer}
+.emoji-row button{min-width:29px}
+/* Fullscreen is requested on the whole watch layout, so the custom controls stay in view. */
+.watch-layout:fullscreen{width:100vw;height:100vh;max-height:100vh;overflow:hidden;background:#08070a;padding:18px;display:block}
+.watch-layout:fullscreen>.theater{height:100%;width:100%;max-height:100%;overflow:auto;padding:12px 18px 16px;border:0;border-radius:0;background:#08070a}
+.watch-layout:fullscreen .screen-player{width:100%;height:min(68vh,calc(100vw * .5625));max-height:68vh;aspect-ratio:auto;margin-inline:auto}
+.watch-layout:fullscreen .player-controls{position:relative;z-index:2;max-width:1200px;margin:0 auto}
+.watch-layout:fullscreen .chat{position:absolute;z-index:8;right:28px;top:28px;width:min(330px,34vw);height:min(72vh,700px);min-height:0;max-height:72vh;margin:0;padding:14px;background:rgba(24,15,27,.68);border:1px solid rgba(255,255,255,.2);box-shadow:0 12px 45px #0008;backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)}
+.watch-layout:fullscreen .chat .messages{min-height:0;max-height:none}
+.watch-layout:fullscreen .chat-title h2{font-size:18px}
+.watch-layout:fullscreen .chat-title p{font-size:10px}
+.watch-layout:fullscreen .emoji-row{gap:3px}
+.watch-layout:fullscreen .emoji-row button{font-size:15px;padding:4px}
+@media(max-width:700px){
+  .watch-layout{grid-template-columns:minmax(0,1fr) minmax(128px,36%);gap:8px;align-items:stretch}
+  .watch-layout>.theater{padding:7px}
+  .watch-layout>.chat{position:relative;top:auto;min-width:0;min-height:0;max-height:none;height:auto;padding:9px;border-radius:11px}
+  .watch-layout>.chat .chat-title{align-items:flex-start;gap:4px}
+  .watch-layout>.chat .chat-title h2{font-size:15px;line-height:1.2}
+  .watch-layout>.chat .chat-title p{font-size:9px;line-height:1.35}
+  .watch-layout>.chat .live{font-size:8px}
+  .watch-layout>.chat .messages{min-height:180px;max-height:46vh;height:auto;flex:1;margin:8px 0;padding:2px}
+  .watch-layout>.chat .message{padding:7px 6px 24px;gap:5px}
+  .watch-layout>.chat .message b{font-size:9px}
+  .watch-layout>.chat .message span{font-size:10px}
+  .watch-layout>.chat .emoji-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .watch-layout>.chat .emoji-row button{padding:4px 1px;font-size:15px}
+  .watch-layout>.chat .chat-form{gap:4px}
+  .watch-layout>.chat .chat-form input{min-width:0;width:0;padding:9px 6px;font-size:10px}
+  .watch-layout>.chat .chat-form button{min-width:32px;width:32px}
+  .watch-layout>.chat .reply-button{font-size:9px;right:3px}
+  .watch-layout:fullscreen{padding:7px}
+  .watch-layout:fullscreen>.theater{padding:5px}
+  .watch-layout:fullscreen .screen-player{height:55vh;max-height:55vh}
+  .watch-layout:fullscreen .chat{right:12px;top:12px;width:min(44vw,260px);height:65vh;max-height:65vh;padding:9px}
+  .watch-layout:fullscreen .chat .messages{min-height:0}
+}
+@media(max-width:380px){
+  .watch-layout{grid-template-columns:minmax(0,1fr) minmax(116px,37%);gap:6px}
+  .watch-layout>.chat{padding:7px}
+  .watch-layout>.chat .chat-title h2{font-size:13px}
+  .watch-layout>.chat .emoji-row button{font-size:13px}
+}

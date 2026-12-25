@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import {
   Heart, LockKeyhole, Link2, Play, Pause, Square, SkipBack, SkipForward,
   Users, Send, Copy, Clapperboard, WifiOff, Volume2, VolumeX, Maximize,
-  Subtitles, Settings2, RotateCcw, RotateCw, Upload, X, PauseCircle
+  Subtitles, Settings2, RotateCcw, RotateCw, Upload, X, PauseCircle, CornerUpLeft
 } from 'lucide-react';
 
 const envReady = Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY);
@@ -66,6 +66,7 @@ export default function App() {
   const [activeSubtitle, setActiveSubtitle] = useState(null);
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');
+  const [replyTo, setReplyTo] = useState(null);
   const [online, setOnline] = useState(1);
   const [status, setStatus] = useState('not-connected');
   const [syncState, setSyncState] = useState({ playing: false, time: 0, updatedAt: 0, rate: 1 });
@@ -78,7 +79,13 @@ export default function App() {
   const channelRef = useRef(null);
   const applyingRemote = useRef(false);
   const subtitleInputRef = useRef(null);
+  const messagesRef = useRef(null);
+  const nearBottomRef = useRef(true);
   const parsed = parseVideo(activeVideo);
+  useEffect(() => {
+    const box = messagesRef.current;
+    if (box && nearBottomRef.current) box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+  }, [messages]);
   const vttText = useMemo(() => activeSubtitle?.text ? adjustVtt(toVtt(activeSubtitle.text, activeSubtitle.name), activeSubtitle.offset || 0) : '', [activeSubtitle]);
   const subtitleUrl = useMemo(() => vttText ? URL.createObjectURL(new Blob([vttText], { type: 'text/vtt;charset=utf-8' })) : '', [vttText]);
   useEffect(() => () => { if (subtitleUrl) URL.revokeObjectURL(subtitleUrl); }, [subtitleUrl]);
@@ -225,7 +232,7 @@ export default function App() {
     el.muted = !el.muted; setMuted(el.muted);
   }
   async function fullscreen() {
-    const target = videoRef.current?.closest('.theater');
+    const target = videoRef.current?.closest('.watch-layout');
     if (!target) return;
     try { if (!document.fullscreenElement) await target.requestFullscreen(); else await document.exitFullscreen(); } catch {}
   }
@@ -253,8 +260,8 @@ export default function App() {
   }
   async function sendChat(e) {
     e.preventDefault(); if (!draft.trim()) return;
-    const message = { id: crypto.randomUUID(), name, text: draft.trim(), at: Date.now() };
-    setMessages(old => [...old, message]); setDraft('');
+    const message = { id: crypto.randomUUID(), name, text: draft.trim(), at: Date.now(), replyTo: replyTo ? { id: replyTo.id, name: replyTo.name, text: replyTo.text } : null };
+    setMessages(old => [...old, message]); setDraft(''); setReplyTo(null);
     await broadcast('sync', { kind: 'chat', message });
   }
   async function copyInvite() {
@@ -285,6 +292,7 @@ export default function App() {
     </section> : <section className="cinema">
       <div className="room-head"><div><p className="eyebrow">YOUR PRIVATE ROOM</p><h1>Tonight, just us. <Heart className="inline-heart" size={24}/></h1><p className="room-sub">Room <b>{room}</b> · {online} participant{online===1?'':'s'} online · <span className={status==='SUBSCRIBED'?'connected':'disconnected'}>{status==='SUBSCRIBED'?'CONNECTED':'CONNECTING'}</span></p></div><button className="icon-button" onClick={copyInvite}><Copy size={16}/> Copy invite</button></div>
       {!envReady && <div className="notice"><WifiOff size={16}/> Supabase is not configured. Playback sync and chat between devices are unavailable until setup is complete.</div>}
+      <div className="background-titles" aria-hidden="true">{['Love & other drugs','My fault','People we met on vacation','How to lose a guy in 10 days','The end of the fucking world','Spider-man: Brand new day','Drive: the pretenders','Frankenstein','Resident Evil 2026','The love hypothesis','Game night'].map((title,i)=><span className={`movie-title title-${i+1}`} key={title}>{title}</span>)}</div>
       <div className="watch-layout"><div className="theater">
         <div className="screen-player" id="movie-screen">
           {!activeVideo ? <div className="empty-screen"><Clapperboard size={42}/><h2>Choose tonight's movie</h2><p>Paste a direct video link or a YouTube link below.</p></div> :
@@ -305,7 +313,7 @@ export default function App() {
         <form className="url-bar" onSubmit={loadVideo}><Link2 size={18}/><input value={videoUrl} onChange={e=>setVideoUrl(e.target.value)} placeholder="Paste a direct movie link (MP4, WebM, MKV*, M3U8 or YouTube)"/><button className="primary small" type="submit"><Play size={15}/> Load movie</button></form>
         <div className="supported"><span>SUPPORTED</span><b>MP4 / WebM</b><b>MKV* (codec-dependent)</b><b>Native HLS*</b><b>YouTube embed</b><b>SRT / VTT subtitles</b><small>*MKV playback depends on the video/audio codecs supported by the browser; many MKV files will need conversion to MP4 (H.264/AAC). HLS playback depends on browser support. YouTube uses its official embedded controls and is not synchronized by this custom control bar.</small></div>
       </div>
-      <aside className="chat"><div className="chat-title"><div><h2>Little conversations</h2><p>Whisper while the movie plays.</p></div><span className="live"><i/> LIVE</span></div><div className="messages">{messages.length===0?<div className="empty-chat">Send the first little message. ♡</div>:messages.map(m=><div className="message" key={m.id}><b>{m.name}</b><span>{m.text}</span></div>)}</div><div className="emoji-row" aria-label="Quick emojis">{["❤️","🥰","😘","😂","😍","🍿","✨","💕"].map(emoji=><button type="button" key={emoji} onClick={()=>addEmoji(emoji)}>{emoji}</button>)}</div><form className="chat-form" onSubmit={sendChat}><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Say something sweet..." maxLength={500}/><button aria-label="Send message"><Send size={17}/></button></form></aside>
+      <aside className="chat"><div className="chat-title"><div><h2>Little conversations</h2><p>Whisper while the movie plays.</p></div><span className="live"><i/> LIVE</span></div><div className="messages" ref={messagesRef} onScroll={e=>{const el=e.currentTarget;nearBottomRef.current=el.scrollHeight-el.scrollTop-el.clientHeight<75;}}>{messages.length===0?<div className="empty-chat">Send the first little message. ♡</div>:messages.map(m=><div className="message" key={m.id}>{m.replyTo && <div className="reply-preview"><b>{m.replyTo.name}</b><span>{m.replyTo.text}</span></div>}<b>{m.name}</b><span>{m.text}</span><button className="reply-button" type="button" title="Reply" onClick={()=>setReplyTo(m)}><CornerUpLeft size={13}/> Reply</button></div>)}</div><div className="emoji-row" aria-label="Quick emojis">{["❤️","🥰","😘","😂","😍","🍿","✨","💕","🤣","😭","👀","😔"].map(emoji=><button type="button" key={emoji} onClick={()=>addEmoji(emoji)}>{emoji}</button>)}</div>{replyTo && <div className="replying-to"><span>Replying to <b>{replyTo.name}</b>: {replyTo.text}</span><button type="button" onClick={()=>setReplyTo(null)} aria-label="Cancel reply"><X size={14}/></button></div>}<form className="chat-form" onSubmit={sendChat}><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Say something sweet..." maxLength={500}/><button aria-label="Send message"><Send size={17}/></button></form></aside>
       </div><p className="footnote">Direct video playback, seek, stop, speed and subtitle selection are synchronized between connected room members. Subtitle text is shared over the room's Realtime channel (maximum 180 KB). The starter's room/password gate is not secure authentication; use only with trusted invitees. YouTube and DRM-protected streaming services have provider-specific restrictions.</p>
     </section>}
     <footer>MADE WITH <Heart size={12} fill="currentColor"/> FOR TWO</footer>
