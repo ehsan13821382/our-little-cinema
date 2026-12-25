@@ -199,3 +199,30 @@ body,button,input,select,textarea{font-family:'Dubai','Noto Sans Arabic','DM San
   min-height:52px;
   border-radius:14px;
 }
+
+
+/* V10: keep normal-mode controls below the video instead of clipping them. */
+@supports selector(.screen-player:has(.player-controls)) {
+  .screen-player:has(.player-controls):not(:fullscreen) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    aspect-ratio: auto;
+    overflow: visible;
+  }
+  .screen-player:has(.player-controls):not(:fullscreen) video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    flex: 0 0 auto;
+  }
+  .screen-player:has(.player-controls):not(:fullscreen) .player-controls {
+    position: relative;
+    display: block;
+    width: 100%;
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+}
