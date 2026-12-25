@@ -154,3 +154,35 @@ body,button,input,select,textarea{font-family:'Dubai','Noto Sans Arabic','DM San
 .chat-resize-grip{display:none}
 .watch-layout:fullscreen>.chat .chat-resize-grip{display:block;position:absolute;left:3px;bottom:3px;width:22px;height:22px;border-radius:6px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 0 42%,#eac8df 44% 49%,transparent 51% 60%,#eac8df 62% 67%,transparent 69%);opacity:.8;z-index:12}
 @media(max-width:700px){.watch-layout:fullscreen>.chat{flex-basis:var(--chat-width,230px);width:var(--chat-width,230px);height:var(--chat-height,min(80vh,520px))}}
+
+/* V8: calmer chat type, evenly tiled lobby titles, immersive fullscreen player */
+.chat{font-size:16px}
+.chat .message,.chat .message span,.chat .reply-preview span,.chat .chat-form input{font-size:17px}
+.message[title="Double-click to reply"]{cursor:default}
+.lobby-title-wall span{width:48%;max-width:48%;overflow:hidden;text-overflow:clip;white-space:nowrap;line-height:1;text-align:center;font-size:clamp(7px,.72vw,10px)!important;}
+.watch-layout:fullscreen{gap:12px;padding:10px;background:#000}
+.watch-layout:fullscreen>.theater{display:flex;flex-direction:column;flex:1 1 0;min-width:0;width:auto;height:100%;max-height:100%;padding:0;background:#000;overflow:hidden}
+.watch-layout:fullscreen .screen-player{position:relative;display:block;flex:1 1 auto;min-height:0;width:100%;height:100%;max-height:none;aspect-ratio:auto;margin:0;border-radius:0;overflow:hidden;background:#000}
+.watch-layout:fullscreen .screen-player video,.watch-layout:fullscreen .screen-player iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:1}
+.watch-layout:fullscreen .player-controls{position:absolute;z-index:5;left:0;right:0;bottom:0;width:100%;max-width:none;margin:0;padding:34px 22px 16px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.78));opacity:1;transform:translateY(0);transition:opacity .35s ease,transform .35s ease;pointer-events:auto}
+.watch-layout:fullscreen .player-controls .control-row{justify-content:space-between;padding:0}
+.watch-layout:fullscreen .player-controls .control-group button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;border-radius:999px;min-width:40px;min-height:40px}
+.watch-layout:fullscreen .player-controls .control-group button:hover{background:rgba(255,255,255,.25)}
+.watch-layout:fullscreen .player-controls .secondary-controls select{background:rgba(20,20,20,.55);border-color:#ffffff33;color:#fff;border-radius:999px;padding:9px 12px}
+.watch-layout:fullscreen .player-controls .volume{accent-color:#fff}
+.watch-layout:fullscreen .player-controls .timeline-row{display:none!important}
+.watch-layout:fullscreen .player-controls .subtitle-toolbar,.watch-layout:fullscreen .player-controls .subtitle-settings{display:none!important}
+.watch-layout:fullscreen .screen-player.controls-hidden .player-controls{opacity:0;transform:translateY(12px);pointer-events:none}
+.watch-layout:fullscreen>.chat{flex:0 0 var(--chat-width,320px);width:var(--chat-width,320px);height:var(--chat-height,min(80vh,520px));max-width:48vw;align-self:center;overflow:hidden}
+.watch-layout:fullscreen>.chat .messages{min-height:0;max-height:none;flex:1 1 auto}
+@media(max-width:700px){
+ .lobby-title-wall span{font-size:clamp(7px,2.2vw,9px)!important;width:48%;max-width:48%;}
+ .watch-layout:fullscreen{gap:6px;padding:5px}
+ .watch-layout:fullscreen>.theater{padding:0}
+ .watch-layout:fullscreen .screen-player{height:auto;max-height:none;min-height:0;flex:1 1 auto}
+ .watch-layout:fullscreen .player-controls{padding:26px 8px 9px}
+ .watch-layout:fullscreen .player-controls .control-group{gap:4px}
+ .watch-layout:fullscreen .player-controls .control-group button{min-width:32px;min-height:32px;padding:5px}
+ .watch-layout:fullscreen .player-controls .control-group button svg{width:15px;height:15px}
+ .watch-layout:fullscreen>.chat{flex:0 0 var(--chat-width,230px);max-width:45vw;align-self:center}
+}

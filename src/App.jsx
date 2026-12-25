@@ -18,11 +18,11 @@ const MOVIE_TITLES = [
 const LOBBY_TITLES = Array.from({ length: 66 }, (_, i) => ({
   title: MOVIE_TITLES[i % MOVIE_TITLES.length],
   style: {
-    top: `${(i * 37 + Math.floor(i / 11) * 13) % 96}%`,
-    left: `${(i * 61 + Math.floor(i / 6) * 7) % 88 + 2}%`,
-    transform: `rotate(${((i * 17) % 25) - 12}deg)`,
-    fontSize: `${11 + (i % 4) * 2}px`,
-    opacity: 0.12 + (i % 3) * 0.035
+    top: `${(Math.floor(i / 2) + 0.5) * (100 / 33)}%`,
+    left: `${(i % 2) * 50 + 1}%`,
+    transform: `translateY(-50%) rotate(${((i * 7) % 9) - 4}deg)`,
+    fontSize: `${10 + (i % 3)}px`,
+    opacity: 0.16 + (i % 3) * 0.025
   }
 }));
 const ROOM_DECORATIONS = Array.from({ length: 76 }, (_, i) => ({
@@ -94,6 +94,15 @@ export default function App() {
   const [draft, setDraft] = useState('');
   const [replyTo, setReplyTo] = useState(null);
   const [chatSize, setChatSize] = useState({ width: 320, height: 520 });
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const controlsTimerRef = useRef(null);
+  const chatInputRef = useRef(null);
+  function revealPlayerControls() {
+    setControlsVisible(true);
+    if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
+    if (document.fullscreenElement) controlsTimerRef.current = setTimeout(() => setControlsVisible(false), 3000);
+  }
   const chatResizeStart = useRef(null);
   function startChatResize(e) {
     e.preventDefault();
@@ -124,6 +133,17 @@ export default function App() {
   const messagesRef = useRef(null);
   const nearBottomRef = useRef(true);
   const parsed = parseVideo(activeVideo);
+  useEffect(() => {
+    const update = () => {
+      const active = Boolean(document.fullscreenElement);
+      setIsFullscreen(active);
+      setControlsVisible(true);
+      if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
+      if (active) controlsTimerRef.current = setTimeout(() => setControlsVisible(false), 3000);
+    };
+    document.addEventListener('fullscreenchange', update);
+    return () => { document.removeEventListener('fullscreenchange', update); if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current); };
+  }, []);
   useEffect(() => {
     const box = messagesRef.current;
     if (box && nearBottomRef.current) box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
@@ -297,6 +317,10 @@ export default function App() {
     setActiveSubtitle(null);
     await broadcast('sync', { kind: 'subtitle', subtitle: null });
   }
+  function replyToMessage(message) {
+    setReplyTo(message);
+    requestAnimationFrame(() => chatInputRef.current?.focus());
+  }
   function addEmoji(emoji) {
     setDraft(value => `${value}${emoji}`);
   }
@@ -337,14 +361,13 @@ export default function App() {
       {!envReady && <div className="notice"><WifiOff size={16}/> Supabase is not configured. Playback sync and chat between devices are unavailable until setup is complete.</div>}
       <div className="room-sprinkles" aria-hidden="true">{ROOM_DECORATIONS.map((item, i) => <span key={i} style={item.style}>{item.emoji}</span>)}</div>
       <div className="watch-layout"><div className="theater">
-        <div className="screen-player" id="movie-screen">
+        <div className={`screen-player${isFullscreen && !controlsVisible ? ' controls-hidden' : ''}`} id="movie-screen" onPointerMove={revealPlayerControls} onPointerDown={revealPlayerControls} onTouchStart={revealPlayerControls}>
           {!activeVideo ? <div className="empty-screen"><Clapperboard size={42}/><h2>Choose tonight's movie</h2><p>Paste a direct video link or a YouTube link below.</p></div> :
           parsed.type === 'youtube' ? <iframe title="YouTube movie" src={`https://www.youtube-nocookie.com/embed/${parsed.id}?enablejsapi=1&playsinline=1&controls=1`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen/> :
           parsed.type === 'direct' ? <video key={parsed.url} ref={videoRef} src={parsed.url} playsInline preload="metadata" style={{'--subtitle-font-size': `${activeSubtitle?.style?.fontSize || 22}px`, '--subtitle-color': activeSubtitle?.style?.color || '#ffffff', '--subtitle-background': activeSubtitle?.style?.background || 'rgba(0,0,0,.72)'}} onLoadedMetadata={e=>{setDuration(e.currentTarget.duration || 0);}} onError={()=>alert('این مرورگر نتوانست فایل را پخش کند. ممکن است کدک فایل پشتیبانی نشود؛ مخصوصاً در فایل‌های MKV.')}  onDurationChange={e=>setDuration(e.currentTarget.duration || 0)} onTimeUpdate={e=>setCurrentTime(e.currentTarget.currentTime)} onPlay={()=>sendPlayback(true)} onPause={()=>sendPlayback(false)} onSeeked={()=>sendPlayback(!videoRef.current?.paused)} onRateChange={()=>sendPlayback(!videoRef.current?.paused)}>
             {subtitleUrl && <track key={subtitleUrl} kind="subtitles" src={subtitleUrl} srcLang="und" label={activeSubtitle?.name || 'Subtitles'} default/>}
           </video> : <div className="empty-screen"><p>This link cannot be embedded here.</p><a href={parsed.url} target="_blank" rel="noreferrer">Open source website</a></div>}
-        </div>
-        {parsed.type === 'direct' && activeVideo && <div className="player-controls">
+          {parsed.type === 'direct' && activeVideo && <div className="player-controls">
           <div className="timeline-row"><span>{formatTime(currentTime)}</span><input aria-label="Seek video" className="timeline" type="range" min="0" max={duration || 0} step="0.1" value={Math.min(currentTime, duration || 0)} onChange={e=>seekTo(e.target.value)} disabled={!duration}/><span>{formatTime(duration)}</span></div>
           <div className="control-row">
             <div className="control-group"><button title="Back 10 seconds" onClick={()=>skip(-10)}><RotateCcw size={18}/><small>10</small></button><button title="Play or pause" onClick={togglePlay}>{syncState.playing ? <Pause size={21}/> : <Play size={21}/>}</button><button title="Forward 10 seconds" onClick={()=>skip(10)}><RotateCw size={18}/><small>10</small></button><button title="Pause and keep position" onClick={stopVideo}><PauseCircle size={18}/></button></div>
@@ -352,11 +375,12 @@ export default function App() {
           </div>
           <div className="subtitle-toolbar"><div className="subtitle-name"><Subtitles size={16}/>{activeSubtitle ? activeSubtitle.name : 'No subtitle selected'}</div><div className="control-group"><button onClick={()=>subtitleInputRef.current?.click()}><Upload size={15}/> Add subtitle</button><input ref={subtitleInputRef} type="file" accept=".srt,.vtt,text/vtt,application/x-subrip" hidden onChange={e=>{loadSubtitle(e.target.files?.[0]);e.target.value='';}}/>{activeSubtitle && <><button onClick={()=>setShowSubtitleSettings(v=>!v)}><Settings2 size={15}/> Settings</button><button title="Remove subtitle" onClick={removeSubtitle}><X size={15}/></button></>}</div></div>
           {showSubtitleSettings && activeSubtitle && <div className="subtitle-settings"><label>Text size <select value={activeSubtitle.style?.fontSize || 22} onChange={e=>updateSubtitle({style:{fontSize:Number(e.target.value)}})}><option value="16">Small</option><option value="20">Medium</option><option value="24">Large</option><option value="30">Extra large</option></select></label><label>Text color <input type="color" value={activeSubtitle.style?.color || '#ffffff'} onChange={e=>updateSubtitle({style:{color:e.target.value}})}/></label><label>Subtitle background <select value={activeSubtitle.style?.background || 'rgba(0,0,0,.72)'} onChange={e=>updateSubtitle({style:{background:e.target.value}})}><option value="rgba(0,0,0,.72)">Dark</option><option value="rgba(0,0,0,.35)">Light</option><option value="transparent">None</option></select></label><label>Subtitle delay <select value={activeSubtitle.offset || 0} onChange={e=>updateSubtitle({offset:Number(e.target.value)})}><option value="-3">-3 sec</option><option value="-2">-2 sec</option><option value="-1">-1 sec</option><option value="0">0 sec</option><option value="1">+1 sec</option><option value="2">+2 sec</option><option value="3">+3 sec</option></select></label></div>}
-        </div>}
+          </div>}
+        </div>
         <form className="url-bar" onSubmit={loadVideo}><Link2 size={18}/><input value={videoUrl} onChange={e=>setVideoUrl(e.target.value)} placeholder="Paste a direct movie link (MP4, WebM, MKV*, M3U8 or YouTube)"/><button className="primary small" type="submit"><Play size={15}/> Load movie</button></form>
         <div className="supported"><span>SUPPORTED</span><b>MP4 / WebM</b><b>MKV* (codec-dependent)</b><b>Native HLS*</b><b>YouTube embed</b><b>SRT / VTT subtitles</b><small>*MKV playback depends on the video/audio codecs supported by the browser; many MKV files will need conversion to MP4 (H.264/AAC). HLS playback depends on browser support. YouTube uses its official embedded controls and is not synchronized by this custom control bar.</small></div>
       </div>
-      <aside className="chat" style={{"--chat-width": `${chatSize.width}px`, "--chat-height": `${chatSize.height}px`}}><div className="chat-title"><div><h2>Little conversations</h2><p>Whisper while the movie plays.</p></div><span className="live"><i/> LIVE</span></div><div className="messages" ref={messagesRef} onScroll={e=>{const el=e.currentTarget;nearBottomRef.current=el.scrollHeight-el.scrollTop-el.clientHeight<75;}}>{messages.length===0?<div className="empty-chat">Send the first little message. ♡</div>:messages.map(m=><div className="message" key={m.id}>{m.replyTo && <div className="reply-preview"><b>{m.replyTo.name}</b><span dir="auto">{m.replyTo.text}</span></div>}<b>{m.name}</b><span dir="auto">{m.text}</span><button className="reply-button" type="button" title="Reply" onClick={()=>setReplyTo(m)}><CornerUpLeft size={13}/> Reply</button></div>)}</div><div className="emoji-row" aria-label="Quick emojis">{["❤️","🥰","😘","😂","😍","🍿","✨","💕","🤣","😭","👀","😔"].map(emoji=><button type="button" key={emoji} onClick={()=>addEmoji(emoji)}>{emoji}</button>)}</div>{replyTo && <div className="replying-to"><span>Replying to <b>{replyTo.name}</b>: {replyTo.text}</span><button type="button" onClick={()=>setReplyTo(null)} aria-label="Cancel reply"><X size={14}/></button></div>}<form className="chat-form" onSubmit={sendChat}><input dir="auto" value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Say something sweet..." maxLength={500}/><button aria-label="Send message"><Send size={17}/></button></form><div className="chat-resize-grip" role="separator" aria-label="Resize chat panel" title="Drag to resize chat" onPointerDown={startChatResize} onPointerMove={moveChatResize} onPointerUp={()=>{chatResizeStart.current=null;}} onPointerCancel={()=>{chatResizeStart.current=null;}}/></aside>
+      <aside className="chat" style={{"--chat-width": `${chatSize.width}px`, "--chat-height": `${chatSize.height}px`}}><div className="chat-title"><div><h2>Little conversations</h2><p>Whisper while the movie plays.</p></div><span className="live"><i/> LIVE</span></div><div className="messages" ref={messagesRef} onScroll={e=>{const el=e.currentTarget;nearBottomRef.current=el.scrollHeight-el.scrollTop-el.clientHeight<75;}}>{messages.length===0?<div className="empty-chat">Send the first little message. ♡</div>:messages.map(m=><div className="message" key={m.id} onDoubleClick={()=>replyToMessage(m)} title="Double-click to reply">{m.replyTo && <div className="reply-preview"><b>{m.replyTo.name}</b><span dir="auto">{m.replyTo.text}</span></div>}<b>{m.name}</b><span dir="auto">{m.text}</span><button className="reply-button" type="button" title="Reply" onClick={()=>replyToMessage(m)}><CornerUpLeft size={13}/> Reply</button></div>)}</div><div className="emoji-row" aria-label="Quick emojis">{["❤️","🥰","😘","😂","😍","🍿","✨","💕","🤣","😭","👀","😔"].map(emoji=><button type="button" key={emoji} onClick={()=>addEmoji(emoji)}>{emoji}</button>)}</div>{replyTo && <div className="replying-to"><span>Replying to <b>{replyTo.name}</b>: {replyTo.text}</span><button type="button" onClick={()=>setReplyTo(null)} aria-label="Cancel reply"><X size={14}/></button></div>}<form className="chat-form" onSubmit={sendChat}><input ref={chatInputRef} dir="auto" value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Say something sweet..." maxLength={500}/><button aria-label="Send message"><Send size={17}/></button></form><div className="chat-resize-grip" role="separator" aria-label="Resize chat panel" title="Drag to resize chat" onPointerDown={startChatResize} onPointerMove={moveChatResize} onPointerUp={()=>{chatResizeStart.current=null;}} onPointerCancel={()=>{chatResizeStart.current=null;}}/></aside>
       </div><p className="footnote">Direct video playback, seek, stop, speed and subtitle selection are synchronized between connected room members. Subtitle text is shared over the room's Realtime channel (maximum 180 KB). The starter's room/password gate is not secure authentication; use only with trusted invitees. YouTube and DRM-protected streaming services have provider-specific restrictions.</p>
     </section>}
     <footer>MADE WITH <Heart size={12} fill="currentColor"/> FOR TWO</footer>
